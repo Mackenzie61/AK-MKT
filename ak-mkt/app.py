@@ -21,6 +21,8 @@ app.config["SECRET_KEY"] = _secret
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
+ITEMS_PER_PAGE = 48
+
 
 @app.context_processor
 def inject_user():
@@ -37,8 +39,28 @@ def home():
 @app.route("/items")
 def catalog():
     query = request.args.get("q", "")
-    items = inventory.list_items(query)
-    return render_template("catalog.html", items=items, query=query)
+    category_id = request.args.get("category", type=int)   # None if missing or not a number
+    page = max(request.args.get("page", 1, type=int), 1)
+
+    # Ask for one extra row so we know whether a next page exists.
+    rows = inventory.list_items(
+        query,
+        category_id=category_id,
+        limit=ITEMS_PER_PAGE + 1,
+        offset=(page - 1) * ITEMS_PER_PAGE,
+    )
+    has_more = len(rows) > ITEMS_PER_PAGE
+    items = rows[:ITEMS_PER_PAGE]
+
+    return render_template(
+        "catalog.html",
+        items=items,
+        query=query,
+        categories=inventory.list_categories(),
+        category_id=category_id,
+        page=page,
+        has_more=has_more,
+    )
 
 
 @app.route("/item/<int:item_id>")
