@@ -5,15 +5,25 @@ parameter placeholders (%s), never string building, to prevent SQL injection.
 
 Results use the keys `id` and `stock` (not the column names item_id and
 stock_quantity) so the HTML templates and JavaScript did not have to change.
+Each item dict has: id, asin, name, description, category, category_id,
+image_url, price, stock.
 """
 
 from db import get_conn
 
-# Column list shared by the queries below. The aliases give each item dict the
-# keys id, name, description, category, price and stock.
+# Column list shared by the queries below (the items table is aliased `i`,
+# categories is aliased `c`). `description` is always an empty string because
+# the dataset has no descriptions; it is kept so the templates keep working.
 _ITEM_COLUMNS = """
-    item_id AS id, name, description, category,
-    price::float AS price, stock_quantity AS stock
+    i.item_id AS id, i.asin, i.name, '' AS description,
+    c.category_name AS category, i.category_id,
+    i.img_url AS image_url,
+    i.price::float AS price, i.stock_quantity AS stock
+"""
+
+_ITEM_FROM = """
+    FROM items i
+    JOIN categories c ON c.category_id = i.category_id
 """
 
 MAX_QUANTITY = 1000
@@ -24,20 +34,45 @@ def _escape_like(text):
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def list_items(query=None):
-    """Return all items, optionally filtered by name, category or keywords."""
+def list_categories():
+    """Return all categories as dicts with keys id and name, sorted by name."""
     with get_conn() as conn:
         cur = conn.cursor()
-        if query and query.strip():
-            pattern = f"%{_escape_like(query.strip())}%"
-            cur.execute(
-                f"""SELECT {_ITEM_COLUMNS} FROM items
-                    WHERE name ILIKE %(p)s OR category ILIKE %(p)s OR keywords ILIKE %(p)s
-                    ORDER BY name""",
-                {"p": pattern},
-            )
-        else:
-            cur.execute(f"SELECT {_ITEM_COLUMNS} FROM items ORDER BY name")
+        cur.execute(
+            "SELECT category_id AS id, category_name AS name FROM categories ORDER BY category_name"
+        )
+        return [dict(row) for row in cur.fetchall()]
+
+
+def list_items(query=None, category_id=None, limit=None, offset=0):
+    """Return items, optionally filtered by a search word and/or category id.
+
+    The search matches the item name or category name. Use `limit` and `offset`
+    for paging instead of loading all ~20,000 items into one page.
+    """
+    conditions = []
+    params = {}
+
+    if query and query.strip():
+        params["p"] = f"%{_escape_like(query.strip())}%"
+        conditions.append("(i.name ILIKE %(p)s OR c.category_name ILIKE %(p)s)")
+    if category_id is not None:
+        params["cat"] = category_id
+        conditions.append("i.category_id = %(cat)s")
+
+    where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
+    limit_sql = ""
+    if limit is not None:
+        params["limit"] = int(limit)
+        params["offset"] = max(int(offset), 0)
+        limit_sql = "LIMIT %(limit)s OFFSET %(offset)s"
+
+    with get_conn() as conn:
+        cur = conn.cursor()
+        cur.execute(
+            f"SELECT {_ITEM_COLUMNS} {_ITEM_FROM} {where} ORDER BY i.name {limit_sql}",
+            params,
+        )
         return [dict(row) for row in cur.fetchall()]
 
 
@@ -45,7 +80,7 @@ def get_item(item_id):
     """Return one item by id, or None if it does not exist."""
     with get_conn() as conn:
         cur = conn.cursor()
-        cur.execute(f"SELECT {_ITEM_COLUMNS} FROM items WHERE item_id = %s", (item_id,))
+        cur.execute(f"SELECT {_ITEM_COLUMNS} {_ITEM_FROM} WHERE i.item_id = %s", (item_id,))
         row = cur.fetchone()
         return dict(row) if row else None
 
@@ -60,10 +95,10 @@ def suggest_items(limit=4, like_id=None):
     with get_conn() as conn:
         cur = conn.cursor()
         cur.execute(
-            f"""SELECT {_ITEM_COLUMNS} FROM items
-                WHERE stock_quantity > 0
-                  AND (%(like)s::int IS NULL OR item_id <> %(like)s::int)
-                ORDER BY (category = (SELECT category FROM items WHERE item_id = %(like)s::int)) DESC NULLS LAST,
+            f"""SELECT {_ITEM_COLUMNS} {_ITEM_FROM}
+                WHERE i.stock_quantity > 0
+                  AND (%(like)s::int IS NULL OR i.item_id <> %(like)s::int)
+                ORDER BY (i.category_id = (SELECT category_id FROM items WHERE item_id = %(like)s::int)) DESC NULLS LAST,
                          random()
                 LIMIT %(limit)s""",
             {"like": like_id, "limit": limit},
