@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}AK MKT{% endblock %}
+{% block content %}
+  <section class="hero">
+    <h1>Welcome to AK MKT</h1>
+    <p>Search for what you need, or take a look at a few items we think you might like.</p>
+    <a class="button" href="{{ url_for('catalog') }}">Browse all items</a>
+  </section>
+
+  <section class="suggestions" aria-labelledby="suggested-heading">
+    <h2 id="suggested-heading">Suggested for you</h2>
+    {% if suggestions %}
+      <div class="grid">
+        {% for item in suggestions %}
+          {% include "_card.html" %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">Nothing to suggest right now. <a href="{{ url_for('catalog') }}">Browse all items</a></p>
+    {% endif %}
+  </section>
+{% endblock %}
