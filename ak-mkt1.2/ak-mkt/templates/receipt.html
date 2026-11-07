@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Purchase Complete | AK MKT{% endblock %}
+{% block content %}
+  <section class="confirm-card">
+    <h1>Purchase complete</h1>
+    <p class="message success">Thank you. Your order has been placed.</p>
+
+    <table class="order">
+      <tr><th>Order number</th><td>{{ purchase.purchase_id }}</td></tr>
+      <tr><th>Item</th><td><a href="{{ url_for('product', item_id=purchase.item_id) }}">{{ purchase.name }}</a></td></tr>
+      <tr><th>Quantity</th><td>{{ purchase.quantity }}</td></tr>
+      <tr><th>Price each</th><td>${{ "%.2f"|format(purchase.unit_price) }}</td></tr>
+      <tr class="total"><th>Total</th><td>${{ "%.2f"|format(purchase.total) }}</td></tr>
+      <tr><th>Date</th><td>{{ purchase.purchased_at.strftime("%b %d, %Y %I:%M %p") }}</td></tr>
+    </table>
+
+    <p>
+      <a class="button" href="{{ url_for('history') }}">My Purchases</a>
+      <a class="cancel" href="{{ url_for('catalog') }}">Keep shopping</a>
+    </p>
+  </section>
+{% endblock %}

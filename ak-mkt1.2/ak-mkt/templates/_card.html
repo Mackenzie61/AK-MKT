@@ -1,0 +1,15 @@
+{# One item card. Used by the home page and the full catalog. Expects a variable named `item`. #}
+<a class="card" href="{{ url_for('product', item_id=item.id) }}">
+  <div class="thumb" aria-hidden="true">
+    {{ item.name[0] }}
+    {% if item.image %}
+      <img src="{{ item.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+    {% endif %}
+  </div>
+  <span class="category">{{ item.category }}</span>
+  <h2>{{ item.name }}</h2>
+  <p class="price">${{ "%.2f"|format(item.price) }}</p>
+  <p class="stock {% if item.stock == 0 %}out{% endif %}">
+    {% if item.stock == 0 %}Sold out{% else %}Number In Stock: {{ item.stock }}{% endif %}
+  </p>
+</a>
