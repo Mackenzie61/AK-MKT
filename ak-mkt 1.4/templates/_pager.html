@@ -1,0 +1,16 @@
+{# Previous / Next links. Expects: page, pages, total, query. Works for any page that takes ?q= and ?page= #}
+{% if pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if page > 1 %}
+      <a href="{{ url_for(request.endpoint, q=query or None, category=category_id|default(none), page=page - 1, **(request.view_args or {})) }}">&larr; Previous</a>
+    {% else %}
+      <span class="disabled">&larr; Previous</span>
+    {% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}
+      <a href="{{ url_for(request.endpoint, q=query or None, category=category_id|default(none), page=page + 1, **(request.view_args or {})) }}">Next &rarr;</a>
+    {% else %}
+      <span class="disabled">Next &rarr;</span>
+    {% endif %}
+  </nav>
+{% endif %}

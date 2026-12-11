@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}All Items | AK MKT{% endblock %}
+{% block content %}
+  <h1>{% if query %}Results for "{{ query }}"{% else %}All Items{% endif %}</h1>
+
+  <form class="filter" method="get" action="{{ url_for('catalog') }}">
+    {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+    <label for="category">Category</label>
+    <select id="category" name="category" onchange="this.form.submit()">
+      <option value="">All categories</option>
+      {% for c in categories %}
+        <option value="{{ c.id }}" {% if category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <noscript><button type="submit" class="button">Apply</button></noscript>
+  </form>
+
+  <p class="hint">{{ "{:,}".format(total) }} item{{ "" if total == 1 else "s" }}</p>
+
+  {% if items %}
+    <div class="grid">
+      {% for item in items %}
+        {% include "_card.html" %}
+      {% endfor %}
+    </div>
+    {% include "_pager.html" %}
+  {% else %}
+    <p class="empty">No items found. <a href="{{ url_for('catalog') }}">Show all items</a></p>
+  {% endif %}
+{% endblock %}
