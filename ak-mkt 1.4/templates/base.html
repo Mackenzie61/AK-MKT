@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AK MKT{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('home') }}">AK MKT</a>
+    <nav class="nav">
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('catalog') }}">All Items</a>
+      {% if current_user %}
+        <a href="{{ url_for('history') }}">My Purchases</a>
+        {% if current_user.is_admin %}
+          <a href="{{ url_for('admin.item_list') }}">Manage Inventory</a>
+        {% endif %}
+      {% endif %}
+    </nav>
+    <form class="search" action="{{ url_for('catalog') }}" method="get">
+      <input type="search" name="q" placeholder="Search by name or category" value="{{ query|default('') }}">
+      <button type="submit">Search</button>
+    </form>
+    <div class="account">
+      {% if current_user %}
+        <span class="who">Hi, {{ current_user.name }}</span>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <button type="submit" class="linklike">Log out</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}">Log in</a>
+        <a href="{{ url_for('auth.register') }}">Register</a>
+      {% endif %}
+    </div>
+  </header>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, text in messages %}
+        <p class="flash {{ 'error' if category == 'error' else 'success' }}" role="status">{{ text }}</p>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">AK MKT is a class project. No real purchases are made.</footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

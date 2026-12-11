@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Confirm Purchase | AK MKT{% endblock %}
+{% block content %}
+  <section class="confirm-card">
+    <h1>Confirm your purchase</h1>
+
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+
+    <table class="order">
+      <tr><th>Item</th><td>{{ item.name }}</td></tr>
+      <tr><th>Price each</th><td>${{ "%.2f"|format(item.price) }}</td></tr>
+      <tr><th>Quantity</th><td>{{ quantity }}</td></tr>
+      <tr class="total"><th>Total</th><td>${{ "%.2f"|format(item.price * quantity) }}</td></tr>
+    </table>
+
+    {% if can_confirm %}
+      <p class="hint">This is a class project. No real payment is taken.</p>
+      <form method="post" action="{{ url_for('confirm', item_id=item.id) }}" class="confirm-actions"
+            onsubmit="this.querySelector('button').disabled = true;">
+        <input type="hidden" name="quantity" value="{{ quantity }}">
+        <button type="submit" class="button">Confirm purchase</button>
+        <a class="cancel" href="{{ url_for('product', item_id=item.id) }}">Cancel</a>
+      </form>
+    {% else %}
+      <p><a class="button" href="{{ url_for('product', item_id=item.id) }}">Back to item</a></p>
+    {% endif %}
+  </section>
+{% endblock %}

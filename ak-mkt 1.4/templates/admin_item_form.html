@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'new' %}Add Item{% else %}Edit Item{% endif %} | AK MKT{% endblock %}
+{% block content %}
+  <section class="auth-card wide">
+    <h1>{% if mode == 'new' %}Add an item{% else %}Edit item #{{ item.id }}{% endif %}</h1>
+
+    {% if errors %}
+      <div class="form-error" role="alert">
+        {% for e in errors %}<div>{{ e }}</div>{% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post"
+          action="{% if mode == 'new' %}{{ url_for('admin.item_new') }}{% else %}{{ url_for('admin.item_edit', item_id=item.id) }}{% endif %}">
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" maxlength="500" required value="{{ values.name }}">
+
+      <label for="category_id">Category</label>
+      <select id="category_id" name="category_id" required>
+        <option value="" {% if not values.category_id %}selected{% endif %} disabled>Choose a category</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {% if values.category_id|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="image_url">Image web address</label>
+      <input id="image_url" name="image_url" type="url" maxlength="1000" value="{{ values.image_url }}" placeholder="https://...">
+      <p class="hint">Optional. A link to a picture of the item.</p>
+
+      <label for="price">Price ($)</label>
+      <input id="price" name="price" type="number" step="0.01" min="0" required value="{{ values.price }}">
+
+      <label for="stock">Number in stock</label>
+      <input id="stock" name="stock" type="number" step="1" min="0" required value="{{ values.stock }}">
+
+      <div class="confirm-actions">
+        <button type="submit" class="button">{% if mode == 'new' %}Add item{% else %}Save changes{% endif %}</button>
+        <a class="cancel" href="{{ url_for('admin.item_list') }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}
